@@ -27,7 +27,28 @@
 pip install numpy matplotlib
 ```
 
-## 四、 运行指南
+## 四、 数据集准备
+
+由于 GitHub 的大文件最佳实践，本仓库不包含 Fashion-MNIST 数据集原文件。您可以通过以下两种方式之一来准备数据：
+
+### 方法一：自动下载
+直接运行内置的数据加载脚本，它会自动将所需的数据集下载并配置到正确的目录：
+```bash
+python dataset_loader.py
+```
+
+### 方法二：手动下载
+如果您所在的环境网络受限，无法通过脚本自动下载，可以通过手动方式配置：
+1. 在项目根目录下手动创建一个名为 `data` 的文件夹。
+2. 前往 [Fashion-MNIST 官方 GitHub 仓库](https://github.com/zalandoresearch/fashion-mnist/tree/master/data/fashion) 下载以下 4 个标准数据集文件（**请保持 `.gz` 压缩包格式，无需解压**）：
+   - `train-images-idx3-ubyte.gz`
+   - `train-labels-idx1-ubyte.gz`
+   - `t10k-images-idx3-ubyte.gz`
+   - `t10k-labels-idx1-ubyte.gz`
+3. 将下载好的 4 个文件放入刚才创建的 `data/` 文件夹中。
+
+
+## 五、 运行指南
 
 如需复现实验结果，请在终端按以下顺序执行脚本：
 
@@ -50,7 +71,7 @@ pip install numpy matplotlib
     python visualization.py
     ```
 
-## 五、预训练权重下载
+## 六、预训练权重下载
 点击下载最优权重 (Google Drive) ：https://drive.google.com/file/d/1p-zuVBFgscW4cJDZROql1LAQ8YGBJwXC/view?usp=sharing
 
 <!-- end list -->

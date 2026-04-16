@@ -1,0 +1,22 @@
+# 数据集文件夹
+data/
+*.gz
+
+# 模型权重
+best_model_weights.npy
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# LaTeX 临时缓存文件
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

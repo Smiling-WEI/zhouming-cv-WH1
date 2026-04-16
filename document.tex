@@ -1,0 +1,121 @@
+\documentclass[12pt, a4paper]{ctexart}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage[hyphens]{url}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+
+\title{计算机视觉 HW1 实验报告：\\从零构建多层感知机分类器}
+\author{姓名：周茗 \quad 学院：数据科学学院}
+\begin{document}
+	\maketitle
+	
+	\section{任务描述与模型结构}
+	本实验在不使用任何现成自动微分框架的前提下，纯手工使用 NumPy 构建了一个三层神经网络，在经典 Fashion-MNIST 数据集上实现了 10 个类别的服装图像分类。
+	
+	\subsection{网络前向传播}
+	输入图像经过展平后为 $X \in \mathbb{R}^{N \times 784}$。网络包含一个隐藏层（默认维度 128）和一个输出层（维度 10）。代码中设计了模块化的架构，支持通过修改 \texttt{activation\_type} 参数在 ReLU 和 Sigmoid 之间自由切换。以默认性能更优的 ReLU 为例，前向计算公式如下：
+	\begin{equation}
+		Z_1 = X W_1 + b_1
+	\end{equation}
+	\begin{equation}
+		A_1 = \text{ReLU}(Z_1) = \max(0, Z_1)
+	\end{equation}
+	\begin{equation}
+		Z_2 = A_1 W_2 + b_2
+	\end{equation}
+	\begin{equation}
+		\hat{Y} = \text{Softmax}(Z_2)
+	\end{equation}
+	
+	\subsection{损失函数与反向传播}
+	模型采用Cross-Entropy Loss，并结合了 L2 正则化。
+	在反向传播中，由于引入了 Softmax，输出层的初始梯度可通过预测概率与真实 One-Hot 标签直接相减得到：
+	\begin{equation}
+		\frac{\partial L}{\partial Z_2} = \hat{Y} - Y_{\text{true}}
+	\end{equation}
+	随后利用链式法则逐层计算权重梯度，第一层权重的梯度推导如下：
+	\begin{equation}
+		\frac{\partial L}{\partial W_1} = X^T \cdot \left( \frac{\partial L}{\partial Z_2} W_2^T \odot \text{ReLU}'(Z_1) \right)
+	\end{equation}
+	
+	\section{训练细节与超参数搜索}
+	\subsection{优化策略}
+	\begin{itemize}
+		\item \textbf{优化器}：采用小批量随机梯度下降，Batch Size 设为 64。
+		\item \textbf{学习率衰减}：引入指数衰减策略，每经过一个 Epoch，学习率 $\alpha \leftarrow \alpha \times 0.9$，有效平滑了训练后期的震荡现象。
+		\item \textbf{模型保存}：在每个 Epoch 结束后评估验证集准确率，自动保存具有最高准确率的模型权重矩阵。
+	\end{itemize}
+	
+\subsection{超参数网格搜索}
+为寻找最优的网络配置，本实验在 5 个 Epoch 的限制下进行了全面的网格搜索。搜索空间不仅包含了隐藏层大小、初始学习率以及 L2 正则化强度（$\lambda$），\textbf{还额外将激活函数的选择（ReLU vs. Sigmoid）纳入了搜索范畴}。由于组合较多（共 16 组），下表截取了验证集表现最优的部分参数组合以及 Sigmoid 的最佳表现作为对比：
+
+\begin{table}[H]
+	\centering
+	\caption{超参数网格搜索部分结果总结（按准确率降序）}
+	\begin{tabular}{ccccc}
+		\toprule
+		隐藏层大小 & 初始学习率  & L2 正则化 & 激活函数 & 验证集准确率  \\
+		\midrule
+		128 & 0.1  & 0.0    & ReLU    & 85.67\% \\
+		64  & 0.1  & 0.0    & ReLU    & 85.38\% \\
+		64  & 0.1  & 1e-4   & ReLU    & 85.07\% \\
+		128 & 0.05 & 1e-4   & ReLU    & 84.59\% \\
+		128 & 0.05 & 0.0    & ReLU    & 84.29\% \\
+		\midrule
+		128 & 0.1  & 0.0    & Sigmoid & 82.86\% \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\textit{分析：通过对比不同激活函数的搜索结果，发现采用 ReLU 激活函数的模型在各个超参数组合下的收敛速度和最终准确率均显著优于 Sigmoid 函数（ReLU 最差表现仍优于 Sigmoid 最佳表现）。这印证了 ReLU 能有效缓解梯度消失问题的理论。此外，128 维隐藏层配合 0.1 的学习率取得了最优的短期表现，但在实际完整训练中，保留轻微的 L2 正则化有助于提升模型的长期泛化能力。}
+	
+	\section{实验结果与可视化}
+	\subsection{训练与验证曲线}
+	加入学习率衰减后，验证集的 Loss 曲线平滑下降并收敛，未出现明显的过拟合翘尾现象。最终验证集准确率稳定在 86\% - 87\% 之间。
+	\subsection{测试集评估与混淆矩阵}
+	导入最优权重后，模型在 10000 张独立测试集上的最终准确率为 \textbf{85.73}\%。为了便于直观进行后续的错例分析，在绘制的混淆矩阵中，已将原本的 0-9 数字索引映射为了实际的英文服装类别标签（如 T-shirt, Trouser 等），清晰展示了模型在具体类别上的预测分布。
+\begin{figure}[H]
+	\centering
+	% 图一
+	\includegraphics[width=0.85\textwidth]{loss_curve.png}
+	\caption{训练集与验证集的 Loss 和 Accuracy 曲线}
+	
+	\vspace{0.5cm} 
+	
+	% 图二
+	\includegraphics[width=0.75\textwidth]{confusionmatrix.png}
+	\caption{独立测试集上的分类混淆矩阵}
+\end{figure}
+	
+	\section{错例分析与权重空间模式观察}
+	\subsection{权重可视化}
+	将训练好的第一层隐藏层权重矩阵恢复成图像尺寸（$28 \times 28$），可以观察到网络确实学到了空间模式。部分神经元的权重呈现出类似裤腿、圆领、长袖等特定服装的边缘轮廓，说明模型成功捕获了服装的全局空间分布特征。
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.85\textwidth]{weights_viz.png}
+		\caption{第一层 128 个神经元的权重可视化}
+	\end{figure}
+	
+	\subsection{错例分析 (Error Analysis)}
+	结合混淆矩阵与随机挑选的错例图进行分析，模型对形态特征独特的类别（如裤子、短靴、包包）分类准确率极高（$>95\%$）。而错误预测高度集中在类别 0、2、4、6（T恤、套头衫、外套、衬衫）之间。这是因为这几种上衣在低分辨率灰度图下形态高度重合，主要区别仅在于领口或纽扣等局部细微纹理。MLP 缺乏卷积神经网络（CNN）提取局部细节特征的能力，因此在处理此类高相似度服装时出现了明显的混淆。
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.735\textwidth]{error_analysis.png}
+		\caption{测试集中分类错误的服装图像样例}
+	\end{figure}
+	
+	\section{开源与复现}
+	\begin{itemize}
+		\item \textbf{代码提交 (GitHub)}：\url{https://github.com/YourUsername/CV_HW1} 
+		\item \textbf{最优权重下载 (Google Drive)}：\url{https://drive.google.com/file/d/1p-zuVBFgscW4cJDZROql1LAQ8YGBJwXC/view?usp=sharing} 
+	\end{itemize}
+	
+\end{document}

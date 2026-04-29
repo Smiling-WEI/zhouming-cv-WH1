@@ -33,7 +33,7 @@ def train():
     lr_decay = 0.9      
     batch_size = 64
     epochs = 15 
-    l2_lambda = 1e-4 # 正则化强度
+    l2_lambda = 1e-4 
     
     history = {'train_loss': [], 'train_acc': [], 'val_loss': [], 'val_acc': []}
     best_val_acc = 0.0 
@@ -63,7 +63,6 @@ def train():
             correct_train += np.sum(predictions == y_batch_labels)
 
             grad_loss = loss_layer.backward()
-            # 补丁：显式传入 l2_lambda
             grad_a1 = layer2.backward(grad_loss, learning_rate, l2_lambda)
             grad_h1 = activation1.backward(grad_a1, learning_rate)
             _ = layer1.backward(grad_h1, learning_rate, l2_lambda)
@@ -110,5 +109,5 @@ def train():
     plt.show()
 
 if __name__ == '__main__':
-    np.random.seed(42) # 固定随机种子
+    np.random.seed(42)
     train()
